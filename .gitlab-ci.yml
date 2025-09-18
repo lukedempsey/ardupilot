@@ -176,7 +176,7 @@ compile:
   script:
     - echo $BUILDNAME
     #- ./Tools/scripts/build_bootloaders.py Swoop2020
-    - ./waf configure --board CubeOrange --build-dates --major-number $MAJOR --minor-number $MINOR --patch-number $PATCH
+    - ./waf configure --board CubeOrange --build-dates
     - ./waf plane
     - cp build/CubeOrange/bin/arduplane.apj $BUILDNAME.apj
     - python get_parameters.py --aircraft SITL --output $BUILDNAME-SITL.param
