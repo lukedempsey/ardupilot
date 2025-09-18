@@ -98,7 +98,7 @@ compile-sim:
   stage: build_sim
 
   script:
-    - ./waf configure --board sitl --build-dates --major-number $MAJOR --minor-number $MINOR --patch-number $PATCH
+    - ./waf configure --board sitl --build-dates
     - ./waf plane
     - cp build/sitl/bin/arduplane $BUILDNAME-sim
     - ./waf tests
