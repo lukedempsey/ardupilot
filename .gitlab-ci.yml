@@ -1,0 +1,242 @@
+workflow:
+  # build branches and merge requests but not both at same time
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+
+stages:
+  - get_version
+  - setup
+  - build_sim
+  - test_sim
+  - build
+  - test
+  - release
+  - post_release
+
+# edit major and minor version numbers here
+# when the minor number changes, the patch number will be reset to 0
+variables:
+  MAJOR: 6
+  MINOR: 0
+
+get-versions:
+  stage: get_version
+  tags:
+    - quick
+
+  resource_group: $CI_PROJECT_NAME-patch-number
+
+  variables:
+    FILE: s3://device-management.tools.swoop.aero/firmware/$CI_PROJECT_NAME-patch-numbers.json
+
+  script:
+    - aws s3 cp $FILE patch-numbers.json
+    - PATCH=$(python3 Tools/kite/get_patch_number.py -f patch-numbers.json --major $MAJOR --minor $MINOR)
+    - aws s3 cp patch-numbers.json $FILE
+    - echo "PATCH=$PATCH" >> variables.env
+
+  artifacts:
+    reports:
+      dotenv: variables.env
+
+# setup version numbers and variables
+setup:
+  tags:
+    - quick
+
+  stage: setup
+
+  script:
+    - BUILDNAME=ardupilot-$CI_COMMIT_SHORT_SHA-$MAJOR-$MINOR-$PATCH
+    - echo $BUILDNAME
+    # save some variables to variable.env to use in following jobs
+    - echo "PATCH=$PATCH" >> variables.env
+    - echo "BUILDNAME=$BUILDNAME" >> variables.env
+    - echo "TAG=v$MAJOR.$MINOR.$PATCH" >> variables.env
+    - echo "VERSION=$MAJOR.$MINOR.$PATCH" >> variables.env
+    # generate metadata file for use by downstream systems (e.g. maintenance screen firmware upgrade)
+    - >
+      JSON_STRING=$( jq -n
+      --arg br  "$CI_COMMIT_REF_SLUG"
+      --arg sha "$CI_COMMIT_SHORT_SHA"
+      --arg trg "$CI_PIPELINE_SOURCE"
+      --arg id  "$CI_PIPELINE_ID"
+      --arg iid "$CI_PIPELINE_IID"
+      --arg tme "$CI_PIPELINE_CREATED_AT"
+      --arg usr "$GITLAB_USER_NAME"
+      --arg maj "$MAJOR"
+      --arg min "$MINOR"
+      --arg pat "$PATCH"
+      --arg apj "firmware/ardupilot/$CI_COMMIT_BRANCH/$BUILDNAME.apj"
+      --arg sim "firmware/ardupilot/$CI_COMMIT_BRANCH/$BUILDNAME-sim"
+      --arg prm "firmware/ardupilot/$CI_COMMIT_BRANCH/$BUILDNAME.param.json"
+      '{branch: $br, sha: $sha, iid: $iid, id: $id, time: $tme, user: $usr, trig: $trg, major: $maj, minor: $min, patch: $pat, apj: $apj, sim: $sim, params: $prm, type: "flight_controller"}' )
+    - echo $JSON_STRING
+    - echo $JSON_STRING > ci_metadata.json
+
+  artifacts:
+    paths:
+      - ci_metadata.json
+    reports:
+      dotenv: variables.env
+
+# compile sitl and unit tests
+compile-sim:
+  tags:
+    - flight-controller
+
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+
+  # ensure this job doesn't run into another one on another branch
+  # due to shared resources to compile one of them would fail
+  resource_group: compiler
+
+  stage: build_sim
+
+  script:
+    - ./waf configure --board sitl --build-dates --major-number $MAJOR --minor-number $MINOR --patch-number $PATCH
+    - ./waf plane
+    - cp build/sitl/bin/arduplane $BUILDNAME-sim
+    - ./waf tests
+        #TODO: make these params work, currently use existing defaults
+    #- python3 Tools/kite/get_parameters.py --aircraft SITL --types fixed,tuning --out Tools/autotest/default_params/quadplane.parm
+    - export VERSION=$MAJOR.$MINOR.$PATCH
+    - cp build/sitl/bin/arduplane Tools/autotest/
+    - cd Tools
+    - pip3 wheel --wheel-dir=wheels/ . --no-deps
+
+
+  artifacts:
+    name: "ardupilot_sim_build_$CI_COMMIT_SHORT_SHA"
+    paths:
+      - Tools/wheels/*
+      - $BUILDNAME-sim
+      - build/sitl/tests/*
+      - build/sitl/bin/arduplane
+      - Tools/autotest/default_params/quadplane.parm
+
+# run unit tests and save results
+unit-tests:
+  tags:
+    - quick
+
+  stage: test_sim
+
+  script:
+    - mkdir build/sitl/test_results
+    - cd build/sitl/tests
+    - for f in *; do ./$f --gtest_output="xml:../test_results/$f.xml"; done
+
+  artifacts:
+    name: test_results
+    when: always
+    reports:
+      junit: build/sitl/test_results/*.xml
+
+# run autotest using previous sitl binary
+auto-tests:
+  tags:
+    - quick
+
+  stage: test_sim
+
+  script:
+    - pip3 install Tools/ --index-url=https://build.firmware.swoop.aero/firmware/pypi
+    - pip3 install pexpect numpy junit-xml
+    - pip3 install MAVProxy --no-deps
+    - rm -f eeprom.bin
+    - python3 ./Tools/autotest/autotest.py test.Quadplane
+
+  artifacts:
+    name: autotest_results
+    when: always
+    reports:
+      junit: autotest_results.xml
+
+# compile binary for hardware
+compile:
+  tags:
+    - flight-controller
+
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+
+  stage: build
+
+  # ensure this job doesn't run into another one on another branch
+  # due to shared resources to compile one of them would fail
+  resource_group: compiler
+
+  needs: ["compile-sim", "setup"]
+
+  script:
+    - echo $BUILDNAME
+    #- ./Tools/scripts/build_bootloaders.py Swoop2020
+    - ./waf configure --board CubeOrange --build-dates --major-number $MAJOR --minor-number $MINOR --patch-number $PATCH
+    - ./waf plane
+    - cp build/CubeOrange/bin/arduplane.apj $BUILDNAME.apj
+    - python get_parameters.py --aircraft SITL --output $BUILDNAME-SITL.param
+    # TODO: get the hw defaults
+    #- python get_parameters.py --aircraft Kite --output $BUILDNAME-Kite.param
+    #- python get_parameters.py --aircraft Kite_Dev_Kit --output $BUILDNAME-Kite_Dev_Kit.param
+
+  artifacts:
+    name: "ardupilot_build_$CI_COMMIT_SHORT_SHA"
+    paths:
+      - context.txt
+      - "*.apj"
+      - "*.param"
+      - "*.param.json"
+
+
+# push the binaries and metadata to s3 bucket and create a tag for cross referencing
+release:
+  stage: release
+  tags:
+    - quick
+
+  variables:
+    BASE_FILE_NAME: s3://device-management.tools.swoop.aero/firmware/ardupilot/$CI_COMMIT_BRANCH/$BUILDNAME
+    TAR_BASE_FILE_NAME: s3://device-management.tools.swoop.aero/firmware/ardupilot/binaries
+
+  script:
+    - pip install s3pypi==1.0.0rc3
+    - s3pypi Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi
+    - aws s3 cp defaults.param.json $BASE_FILE_NAME.param.json
+    - aws s3 cp $BUILDNAME.apj $BASE_FILE_NAME.apj
+    - aws s3 cp $BUILDNAME-sim $BASE_FILE_NAME-sim
+    - aws s3 cp $BUILDNAME-SITL.param $BASE_FILE_NAME-SITL.param
+    - aws s3 cp ci_metadata.json $BASE_FILE_NAME.config
+    # package these files into a tar.gz file - minimal change
+    - tar -czf ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz defaults.param.json $BUILDNAME.apj $BUILDNAME-sim $BUILDNAME-SITL.param ci_metadata.json
+    - aws s3 cp ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $TAR_BASE_FILE_NAME/ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz
+    - curl --location --output /usr/local/bin/release-cli "https://tools.swoop.aero/gitlab/release-cli-linux-amd64"
+    - chmod +x /usr/local/bin/release-cli
+    - release-cli -v
+    - echo 'running release_job for $TAG'
+  release:
+    name: '$CI_COMMIT_REF_SLUG $TAG'
+    tag_name: '$TAG'
+    ref: '$CI_COMMIT_SHA'
+    description: '$CI_COMMIT_REF_SLUG $TAG'
+
+
+update-versions:
+  stage: post_release
+  tags:
+    - quick
+
+  resource_group: edit_package_version
+
+  variables:
+    VERSION_FILE: s3://device-management.tools.swoop.aero/firmware/ardupilot-versions.json
+
+  script:
+    - aws s3 cp $VERSION_FILE versions.json
+    - python3 Tools/kite/edit_package_versions.py -f versions.json -b $CI_COMMIT_REF_SLUG -v $VERSION
+    - aws s3 cp versions.json $VERSION_FILE
+
