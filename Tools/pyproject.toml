@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ardupilot-sim"
+version = "0.0.0" # TODO: link this with the gitlab pipeline
+description = "Ardupilot simulator"
+readme = "README.md"        # optional, if you have one
+license = { text = "MIT" }
+authors = [
+  { name = "Luke Dempsey", email = "luke@swoop.aero" },
+  { name = "Andrew Thomas" }
+]
+urls = { Homepage = "git+ssh://git@git.tools.swoop.aero/embedded/aircraft/ardupilot.git" }
+requires-python = ">=3.8"
+dependencies = [
+  "pymavlink"
+]
+
+[tool.setuptools]
+include-package-data = true
+zip-safe = false
+
+[tool.setuptools.packages.find]
+include = ["autotest*"]
+
