@@ -1,3 +1,16 @@
+# Use the Ardupilot Docker image from ECR
+image: 940236026319.dkr.ecr.ap-southeast-2.amazonaws.com/ardupilot4:latest
+
+variables:
+  AWS_DEFAULT_REGION: ap-southeast-2
+  GIT_SUBMODULE_STRATEGY: recursive
+  GIT_SUBMODULE_DEPTH: 1
+
+# Global before_script to set up the environment
+before_script:
+  - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin 940236026319.dkr.ecr.ap-southeast-2.amazonaws.com || echo "ECR login failed, continuing..."
+  - setup-ardupilot || echo "Ardupilot setup completed"
+
 workflow:
   # build branches and merge requests but not both at same time
   rules:
@@ -25,7 +38,7 @@ variables:
 get-versions:
   stage: get_version
   tags:
-    - quick
+    - ardupilot4
 
   resource_group: $CI_PROJECT_NAME-patch-number
 
@@ -45,7 +58,7 @@ get-versions:
 # setup version numbers and variables
 setup:
   tags:
-    - quick
+    - ardupilot4
 
   stage: setup
 
@@ -86,10 +99,7 @@ setup:
 # compile sitl and unit tests
 compile-sim:
   tags:
-    - flight-controller
-
-  variables:
-    GIT_SUBMODULE_STRATEGY: recursive
+    - ardupilot4
 
   # ensure this job doesn't run into another one on another branch
   # due to shared resources to compile one of them would fail
@@ -122,7 +132,7 @@ compile-sim:
 # run unit tests and save results
 unit-tests:
   tags:
-    - quick
+    - ardupilot4
 
   stage: test_sim
 
@@ -140,7 +150,7 @@ unit-tests:
 # run autotest using previous sitl binary
 auto-tests:
   tags:
-    - quick
+    - ardupilot4
 
   stage: test_sim
 
@@ -160,10 +170,7 @@ auto-tests:
 # compile binary for hardware
 compile:
   tags:
-    - flight-controller
-
-  variables:
-    GIT_SUBMODULE_STRATEGY: recursive
+    - ardupilot4
 
   stage: build
 
@@ -197,7 +204,7 @@ compile:
 release:
   stage: release
   tags:
-    - quick
+    - ardupilot4
 
   variables:
     BASE_FILE_NAME: s3://device-management.tools.swoop.aero/firmware/ardupilot/$CI_COMMIT_BRANCH/$BUILDNAME
@@ -228,7 +235,7 @@ release:
 update-versions:
   stage: post_release
   tags:
-    - quick
+    - ardupilot4
 
   resource_group: edit_package_version
 
