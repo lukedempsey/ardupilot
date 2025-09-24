@@ -1,15 +1,7 @@
-# Use the Ardupilot Docker image from ECR
-image: 940236026319.dkr.ecr.ap-southeast-2.amazonaws.com/ardupilot4:latest
-
 variables:
   AWS_DEFAULT_REGION: ap-southeast-2
   GIT_SUBMODULE_STRATEGY: recursive
   GIT_SUBMODULE_DEPTH: 1
-
-# Global before_script to set up the environment
-before_script:
-  - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin 940236026319.dkr.ecr.ap-southeast-2.amazonaws.com || echo "ECR login failed, continuing..."
-  - setup-ardupilot || echo "Ardupilot setup completed"
 
 workflow:
   # build branches and merge requests but not both at same time
