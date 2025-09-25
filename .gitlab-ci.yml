@@ -181,8 +181,8 @@ compile:
     - ./waf configure --board CubeOrange --build-dates
     - ./waf plane
     - cp build/CubeOrange/bin/arduplane.apj $BUILDNAME.apj
-    - python get_parameters.py --aircraft SITL --output $BUILDNAME-SITL.param
     # TODO: get the hw defaults
+    #- python get_parameters.py --aircraft SITL --output $BUILDNAME-SITL.param
     #- python get_parameters.py --aircraft Kite --output $BUILDNAME-Kite.param
     #- python get_parameters.py --aircraft Kite_Dev_Kit --output $BUILDNAME-Kite_Dev_Kit.param
 
