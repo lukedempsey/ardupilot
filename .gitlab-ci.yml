@@ -2,6 +2,7 @@ variables:
   AWS_DEFAULT_REGION: ap-southeast-2
   GIT_SUBMODULE_STRATEGY: recursive
   GIT_SUBMODULE_DEPTH: 1
+  GIT_DEPTH: 0
 
 workflow:
   # build branches and merge requests but not both at same time
@@ -100,6 +101,7 @@ compile-sim:
   stage: build_sim
 
   script:
+    - git submodule update --init --recursive
     - ./waf configure --board sitl --build-dates
     - ./waf plane
     - cp build/sitl/bin/arduplane $BUILDNAME-sim
@@ -174,6 +176,7 @@ compile:
 
   script:
     - echo $BUILDNAME
+    - git submodule update --init --recursive
     #- ./Tools/scripts/build_bootloaders.py Swoop2020
     - ./waf configure --board CubeOrange --build-dates
     - ./waf plane
