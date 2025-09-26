@@ -85,13 +85,14 @@ compile-sim:
   stage: build_sim
   tags: [ardupilot4]
   resource_group: compiler
+  timeout: 2h
 
   script:
     - git submodule update --init --recursive
     - ./waf configure --board sitl --build-dates
-    - ./waf plane -j2
+    - ./waf plane -j1
     - cp build/sitl/bin/arduplane $BUILDNAME-sim
-    - ./waf tests -j2
+    - ./waf tests -j1
     # - python3 Tools/kite/get_parameters.py --aircraft SITL --types fixed,tuning --out Tools/autotest/default_params/quadplane.parm
     - export VERSION=$MAJOR.$MINOR.$PATCH
     - cp build/sitl/bin/arduplane Tools/autotest/
@@ -146,6 +147,7 @@ compile:
   stage: build
   tags: [ardupilot4]
   resource_group: compiler
+  timeout: 2h
 
   needs:
     - job: compile-sim
@@ -156,7 +158,7 @@ compile:
     - git submodule update --init --recursive
     #- ./Tools/scripts/build_bootloaders.py Swoop2020
     - ./waf configure --board CubeOrange --build-dates
-    - ./waf plane -j2
+    - ./waf plane -j1
     - cp build/CubeOrange/bin/arduplane.apj $BUILDNAME.apj
     # - python get_parameters.py --aircraft SITL --output $BUILDNAME-SITL.param
     # - python get_parameters.py --aircraft Kite --output $BUILDNAME-Kite.param
