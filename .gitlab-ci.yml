@@ -111,6 +111,8 @@ compile-sim:
     - export VERSION=$MAJOR.$MINOR.$PATCH
     - cp build/sitl/bin/arduplane Tools/autotest/
     - cd Tools
+    # Update the version in pyproject.toml before building the wheel
+    - sed -i "s/version = \"0.0.0\"/version = \"$MAJOR.$MINOR.$PATCH\"/" pyproject.toml
     - python -m pip wheel --wheel-dir=wheels/ . --no-deps
 
 
@@ -208,14 +210,14 @@ release:
     - python -m pip install s3pypi==2.0.1
     - export AWS_DEFAULT_REGION=ap-southeast-2
     - export AWS_REGION=ap-southeast-2
-    - s3pypi upload Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi --region ap-southeast-2 --force
-    - if [ -f defaults.param.json ]; then aws s3 cp defaults.param.json $BASE_FILE_NAME.param.json; else echo "defaults.param.json not found, skipping"; fi
+    - s3pypi upload Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi --region ap-southeast-2
+    - aws s3 cp defaults.param.json $BASE_FILE_NAME.param.json
     - aws s3 cp $BUILDNAME.apj $BASE_FILE_NAME.apj
     - aws s3 cp $BUILDNAME-sim $BASE_FILE_NAME-sim
     - if [ -f $BUILDNAME-SITL.param ]; then aws s3 cp $BUILDNAME-SITL.param $BASE_FILE_NAME-SITL.param; else echo "$BUILDNAME-SITL.param not found, skipping"; fi
     - aws s3 cp ci_metadata.json $BASE_FILE_NAME.config
     # package these files into a tar.gz file - minimal change
-    - tar -czf ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $BUILDNAME.apj $BUILDNAME-sim ci_metadata.json $([ -f defaults.param.json ] && echo defaults.param.json) $([ -f $BUILDNAME-SITL.param ] && echo $BUILDNAME-SITL.param)
+    - tar -czf ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $BUILDNAME.apj $BUILDNAME-sim ci_metadata.json defaults.param.json $([ -f $BUILDNAME-SITL.param ] && echo $BUILDNAME-SITL.param)
     - aws s3 cp ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $TAR_BASE_FILE_NAME/ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz
     - curl --location --output /usr/local/bin/release-cli "https://tools.swoop.aero/gitlab/release-cli-linux-amd64"
     - chmod +x /usr/local/bin/release-cli
