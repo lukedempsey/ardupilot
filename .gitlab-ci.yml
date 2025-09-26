@@ -204,7 +204,8 @@ release:
     TAR_BASE_FILE_NAME: s3://device-management.tools.swoop.aero/firmware/ardupilot/binaries
 
   script:
-    - s3pypi Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi
+    - python -m pip install s3pypi==2.0.1
+    - s3pypi upload Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi
     - aws s3 cp defaults.param.json $BASE_FILE_NAME.param.json
     - aws s3 cp $BUILDNAME.apj $BASE_FILE_NAME.apj
     - aws s3 cp $BUILDNAME-sim $BASE_FILE_NAME-sim
