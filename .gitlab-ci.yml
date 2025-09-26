@@ -89,9 +89,9 @@ compile-sim:
   script:
     - git submodule update --init --recursive
     - ./waf configure --board sitl --build-dates
-    - ./waf plane
+    - ./waf plane -j2
     - cp build/sitl/bin/arduplane $BUILDNAME-sim
-    - ./waf tests
+    - ./waf tests -j2
     # - python3 Tools/kite/get_parameters.py --aircraft SITL --types fixed,tuning --out Tools/autotest/default_params/quadplane.parm
     - export VERSION=$MAJOR.$MINOR.$PATCH
     - cp build/sitl/bin/arduplane Tools/autotest/
@@ -156,7 +156,7 @@ compile:
     - git submodule update --init --recursive
     #- ./Tools/scripts/build_bootloaders.py Swoop2020
     - ./waf configure --board CubeOrange --build-dates
-    - ./waf plane
+    - ./waf plane -j2
     - cp build/CubeOrange/bin/arduplane.apj $BUILDNAME.apj
     # - python get_parameters.py --aircraft SITL --output $BUILDNAME-SITL.param
     # - python get_parameters.py --aircraft Kite --output $BUILDNAME-Kite.param
