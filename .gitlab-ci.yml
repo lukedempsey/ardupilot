@@ -202,6 +202,7 @@ release:
   variables:
     BASE_FILE_NAME: s3://device-management.tools.swoop.aero/firmware/ardupilot/$CI_COMMIT_BRANCH/$BUILDNAME
     TAR_BASE_FILE_NAME: s3://device-management.tools.swoop.aero/firmware/ardupilot/binaries
+    AWS_REGION: ap-southeast-2
 
   script:
     - python -m pip install s3pypi==2.0.1
