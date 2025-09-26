@@ -225,6 +225,7 @@ release:
     - echo "Simulator: $BUILDNAME-sim" 
     - echo "Python wheel: ardupilot_sim-$MAJOR.$MINOR.$PATCH-py3-none-any.whl"
     - echo "Release package: ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz"
+
   release:
     name: '$CI_COMMIT_REF_SLUG $TAG'
     tag_name: '$TAG'
