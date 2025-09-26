@@ -149,10 +149,7 @@ auto-tests:
   stage: test_sim
 
   script:
-    - python -m pip install --upgrade setuptools>=68  # Ensure setuptools is available for Python 3.13
     - python -m pip install Tools/ --index-url=https://build.firmware.swoop.aero/firmware/pypi --extra-index-url=https://pypi.org/simple/
-    - python -m pip install pexpect numpy junit-xml
-    - python -m pip install MAVProxy --no-deps
     - rm -f eeprom.bin
     - python3 ./Tools/autotest/autotest.py test.Quadplane
 
@@ -207,7 +204,6 @@ release:
     TAR_BASE_FILE_NAME: s3://device-management.tools.swoop.aero/firmware/ardupilot/binaries
 
   script:
-    - python -m pip install s3pypi==1.0.0rc3
     - s3pypi Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi
     - aws s3 cp defaults.param.json $BASE_FILE_NAME.param.json
     - aws s3 cp $BUILDNAME.apj $BASE_FILE_NAME.apj
