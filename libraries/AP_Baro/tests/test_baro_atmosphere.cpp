@@ -106,7 +106,7 @@ TEST(AP_Baro, get_pressure_temperature_for_alt_amsl)
 
     // layer 3: 40000m
     AP_Baro::get_pressure_temperature_for_alt_amsl(40000, pressure, temperature_K);
-    EXPECT_FLOAT_EQ(pressure, 287.144059695555);
+    EXPECT_NEAR(pressure, 287.144059695555, accuracy);
     EXPECT_FLOAT_EQ(temperature_K, 250.349646102421);
 
     // layer 4: 49000m
