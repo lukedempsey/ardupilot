@@ -111,7 +111,7 @@ compile-sim:
     - export VERSION=$MAJOR.$MINOR.$PATCH
     - cp build/sitl/bin/arduplane Tools/autotest/
     - cd Tools
-    - pip3 wheel --wheel-dir=wheels/ . --no-deps
+    - python -m pip wheel --wheel-dir=wheels/ . --no-deps
 
 
   artifacts:
@@ -149,9 +149,10 @@ auto-tests:
   stage: test_sim
 
   script:
-    - pip3 install Tools/ --index-url=https://build.firmware.swoop.aero/firmware/pypi
-    - pip3 install pexpect numpy junit-xml
-    - pip3 install MAVProxy --no-deps
+    - python -m pip install --upgrade setuptools>=68  # Ensure setuptools is available for Python 3.13
+    - python -m pip install Tools/ --index-url=https://build.firmware.swoop.aero/firmware/pypi --extra-index-url=https://pypi.org/simple/
+    - python -m pip install pexpect numpy junit-xml
+    - python -m pip install MAVProxy --no-deps
     - rm -f eeprom.bin
     - python3 ./Tools/autotest/autotest.py test.Quadplane
 
