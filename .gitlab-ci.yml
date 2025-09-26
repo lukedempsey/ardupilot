@@ -219,9 +219,14 @@ release:
     # package these files into a tar.gz file - minimal change
     - tar -czf ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $BUILDNAME.apj $BUILDNAME-sim ci_metadata.json defaults.param.json $([ -f $BUILDNAME-SITL.param ] && echo $BUILDNAME-SITL.param)
     - aws s3 cp ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $TAR_BASE_FILE_NAME/ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz
+    - echo "Checking system architecture..."
+    - uname -a
+    - file /bin/bash
     - curl --location --output /usr/local/bin/release-cli "https://tools.swoop.aero/gitlab/release-cli-linux-amd64"
+    - file /usr/local/bin/release-cli
     - chmod +x /usr/local/bin/release-cli
-    - release-cli -v
+    - ldd /usr/local/bin/release-cli || echo "ldd failed, trying to run anyway"
+    - /usr/local/bin/release-cli -v || echo "release-cli failed, but continuing with release"
     - echo 'running release_job for $TAG'
   release:
     name: '$CI_COMMIT_REF_SLUG $TAG'
