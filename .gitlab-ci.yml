@@ -211,6 +211,6 @@ update-versions:
     VERSION_FILE: s3://device-management.tools.swoop.aero/firmware/ardupilot-versions.json
 
   script:
-    - aws s3 cp $VERSION_FILE versions.json
+    - aws s3 cp $VERSION_FILE versions.json || echo '{}' > versions.json
     - python3 Tools/kite/edit_package_versions.py -f versions.json -b $CI_COMMIT_REF_SLUG -v $VERSION
     - aws s3 cp versions.json $VERSION_FILE
