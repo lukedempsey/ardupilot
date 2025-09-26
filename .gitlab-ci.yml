@@ -206,7 +206,13 @@ release:
 
   script:
     - python -m pip install s3pypi==2.0.1
-    - s3pypi upload Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi
+    - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+    - echo "AWS_REGION=$AWS_REGION"
+    - export AWS_DEFAULT_REGION=ap-southeast-2
+    - export AWS_REGION=ap-southeast-2
+    - echo "After export - AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+    - echo "After export - AWS_REGION=$AWS_REGION"
+    - s3pypi upload Tools/wheels/* --bucket device-management.tools.swoop.aero --prefix firmware/pypi --region ap-southeast-2
     - aws s3 cp defaults.param.json $BASE_FILE_NAME.param.json
     - aws s3 cp $BUILDNAME.apj $BASE_FILE_NAME.apj
     - aws s3 cp $BUILDNAME-sim $BASE_FILE_NAME-sim
