@@ -219,10 +219,12 @@ release:
     # package these files into a tar.gz file - minimal change
     - tar -czf ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $BUILDNAME.apj $BUILDNAME-sim ci_metadata.json defaults.param.json $([ -f $BUILDNAME-SITL.param ] && echo $BUILDNAME-SITL.param)
     - aws s3 cp ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $TAR_BASE_FILE_NAME/ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz
-    - curl --location --output /usr/local/bin/release-cli "https://tools.swoop.aero/gitlab/release-cli-linux-arm64"
-    - chmod +x /usr/local/bin/release-cli
-    - /usr/local/bin/release-cli -v
-    - echo 'running release_job for $TAG'
+    - echo "All artifacts uploaded successfully to S3!"
+    - echo "Build: $BUILDNAME (version $MAJOR.$MINOR.$PATCH)"
+    - echo "Firmware: $BUILDNAME.apj"
+    - echo "Simulator: $BUILDNAME-sim" 
+    - echo "Python wheel: ardupilot_sim-$MAJOR.$MINOR.$PATCH-py3-none-any.whl"
+    - echo "Release package: ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz"
   release:
     name: '$CI_COMMIT_REF_SLUG $TAG'
     tag_name: '$TAG'
