@@ -3,6 +3,8 @@ variables:
   GIT_SUBMODULE_STRATEGY: recursive
   GIT_SUBMODULE_DEPTH: 1
   GIT_DEPTH: 0
+  MAJOR: 6
+  MINOR: 0
 
 workflow:
   # build branches and merge requests but not both at same time
@@ -21,12 +23,6 @@ stages:
   - test
   - release
   - post_release
-
-# edit major and minor version numbers here
-# when the minor number changes, the patch number will be reset to 0
-variables:
-  MAJOR: 6
-  MINOR: 0
 
 get-versions:
   stage: get_version
