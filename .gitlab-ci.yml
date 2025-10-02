@@ -196,6 +196,7 @@ release:
     - if [ -f $BUILDNAME-SITL.param ]; then FILES="$FILES $BUILDNAME-SITL.param"; fi
     - tar -czf ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $FILES
     - aws s3 cp ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz $TAR_BASE_FILE_NAME/ardupilot-$MAJOR-$MINOR-$PATCH.tar.gz
+<<<<<<< Updated upstream
     - echo "All artifacts uploaded successfully to S3!"
     - echo "Build:" $BUILDNAME "(version $MAJOR.$MINOR.$PATCH)"
     - echo "Firmware:" $BUILDNAME ".apj"
@@ -203,6 +204,20 @@ release:
     - echo "Python wheel:" "ardupilot_sim-"$MAJOR"."$MINOR"."$PATCH"-py3-none-any.whl"
     - echo "Release package:" "ardupilot-"$MAJOR"."$MINOR"."$PATCH".tar.gz"
     - echo "Pipeline completed successfully!"
+=======
+    - echo $TAG
+    - echo $CI_API_V4_URL
+    - echo $CI_PROJECT_ID
+    - echo $CI_COMMIT_SHA
+    - echo "Creating tag $TAG..."
+    - curl --request POST --header "PRIVATE-TOKEN:${CI_WRITE_REPO_TAGS_TOKEN}" --write-out "HTTP Status:%{http_code}\n" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/repository/tags?tag_name=${TAG}&ref=${CI_COMMIT_SHA}"
+  release:
+    name: '$CI_COMMIT_REF_SLUG $TAG'
+    tag_name: '$TAG'
+    ref: '$CI_COMMIT_SHA'
+    description: '$CI_COMMIT_REF_SLUG $TAG'
+
+>>>>>>> Stashed changes
 
 update-versions:
   stage: post_release
